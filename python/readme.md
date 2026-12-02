@@ -4,8 +4,12 @@
 # Supported Tags and Respective Dockerfile Links
 -  [`3.10`, `3.11`, `3.12`, `3.13`, `3.14`](https://github.com/deepnote/environments/tree/main/python/python)
 -  [`3.10-datascience`, `3.11-datascience`, `3.12-datascience`, `3.13-datascience`, `3.14-datascience`](https://github.com/deepnote/environments/blob/main/python/datascience/Dockerfile.datascience)
+-  [`3.10-datascience-cpu`, `3.11-datascience-cpu`, `3.12-datascience-cpu`, `3.13-datascience-cpu`, `3.14-datascience-cpu`](https://github.com/deepnote/environments/blob/main/python/datascience/Dockerfile.datascience-variant)
+-  [`3.10-datascience-gpu`, `3.11-datascience-gpu`, `3.12-datascience-gpu`, `3.13-datascience-gpu`, `3.14-datascience-gpu`](https://github.com/deepnote/environments/blob/main/python/datascience/Dockerfile.datascience-variant)
 
-The Python 3.14 datascience image uses the PyTorch backend for Keras and does not include TensorFlow.
+The Python 3.14 datascience images do not have TensorFlow. In these images, Keras uses the PyTorch backend.
+
+The `datascience-cpu` and `datascience-gpu` images have the same packages as the `datascience` images. `datascience-cpu` has PyTorch without CUDA. `datascience-gpu` has PyTorch with CUDA.
 
 # What is Deepnote Python?
 Deepnote Python is a set of Docker images tailored for use in the Deepnote platform. These images are based on Debian 13 (trixie) and the official [Python Docker images](https://hub.docker.com/_/python), and include additional binaries and configurations to enhance the user experience within Deepnote. They are designed to simplify development workflows, especially for data science projects, by providing pre-configured environments that are ready to use.

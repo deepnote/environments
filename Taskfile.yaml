@@ -53,6 +53,29 @@ tasks:
           --progress plain \
           ./python/datascience
 
+  build:datascience-variant:
+    desc: "Build datascience-cpu or datascience-gpu image"
+    vars:
+      TORCH_VARIANT: '{{.TORCH_VARIANT | default "cpu"}}'
+    requires:
+      vars:
+        - PYTHON_VERSION
+    deps:
+      - task: build:python
+        vars:
+          PYTHON_VERSION: "{{.PYTHON_VERSION}}"
+    cmds:
+      - |
+        docker build \
+          --file=./python/datascience/Dockerfile.datascience-variant \
+          --tag={{.REPOSITORY}}:{{.PYTHON_VERSION}}-datascience-{{.TORCH_VARIANT}} \
+          --build-arg PYTHON_VERSION={{.PYTHON_VERSION}} \
+          --build-arg TORCH_VARIANT={{.TORCH_VARIANT}} \
+          --build-arg BASE_REPOSITORY={{.REPOSITORY}} \
+          --platform linux/amd64 \
+          --progress plain \
+          ./python/datascience
+
   build:conda:
     desc: "Build conda image"
     requires:

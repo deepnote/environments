@@ -247,6 +247,54 @@ jobs:
       - retag_soci_v1
       - convert_and_push_soci_v2
 
+  build-and-push-python-datascience-variant:
+    machine:
+      image: ubuntu-2404:current
+    parameters:
+      python-version:
+        type: string
+      variant:
+        type: enum
+        enum: ["cpu", "gpu"]
+    environment:
+      PYTHON_VERSION: << parameters.python-version >>
+      TORCH_VARIANT: << parameters.variant >>
+      REPOSITORY: "deepnote/python"
+    steps:
+      - checkout
+      - docker_login
+      - setup_buildkit_builder
+      - prepare_environment
+      - setup_image_conversion
+      - run:
+          name: Prepare environment variables
+          command: |
+            set -euxo pipefail
+            {
+              echo 'export TAG="${PYTHON_VERSION}-datascience-${TORCH_VARIANT}"'
+            } >> "$BASH_ENV"
+      - run:
+          name: Build and push python-datascience-<< parameters.variant >> image
+          no_output_timeout: 60m
+          command: |
+            docker buildx build \
+              --file=./python/datascience/Dockerfile.datascience-variant \
+              --tag=docker.io/${REPOSITORY}:${TAG}${TAG_SUFFIX} \
+              --build-arg CIRCLE_PULL_REQUEST=${CIRCLE_PULL_REQUEST} \
+              --build-arg PYTHON_VERSION=${PYTHON_VERSION} \
+              --build-arg TORCH_VARIANT=${TORCH_VARIANT} \
+              --cache-from type=registry,ref=docker.io/${REPOSITORY}:${TAG}-buildcache \
+              --cache-from type=registry,ref=docker.io/${REPOSITORY}:${TAG}${TAG_SUFFIX}-buildcache \
+              --cache-to type=registry,ref=docker.io/${REPOSITORY}:${TAG}${TAG_SUFFIX}-buildcache,mode=max,image-manifest=true,oci-mediatypes=true \
+              --progress plain \
+              --platform linux/amd64 \
+              --provenance=false \
+              --sbom=false \
+              --output type=registry,push=true \
+              ./python/datascience
+      - retag_soci_v1
+      - convert_and_push_soci_v2
+
   build-and-push-python-conda:
     machine:
       image: ubuntu-2404:current
@@ -515,6 +563,14 @@ workflows:
           matrix:
             parameters:
               python-version: *python-versions
+          requires:
+            - Python << matrix.python-version >>
+      - build-and-push-python-datascience-variant:
+          name: Python Datascience << matrix.python-version >> << matrix.variant >>
+          matrix:
+            parameters:
+              python-version: *python-versions
+              variant: ["cpu", "gpu"]
           requires:
             - Python << matrix.python-version >>
       - build-and-push-python-conda:
