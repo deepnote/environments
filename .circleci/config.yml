@@ -4,7 +4,7 @@ orbs:
   docker: circleci/docker@2.8
 
 tool-versions: &tool-versions
-  NERDCTL_VERSION: "2.2.0"
+  NERDCTL_VERSION: "2.4.2"
   SOCI_VERSION: "0.11.1"
 
 commands:
@@ -73,6 +73,13 @@ commands:
 
             sudo apt-get update
             sudo apt-get install -y --no-install-recommends pigz
+      - run:
+          name: Setup mkfs.erofs
+          command: |
+            set -euxo pipefail
+
+            sudo apt-get install -y --no-install-recommends erofs-utils
+            mkfs.erofs -V
   retag_soci_v1:
     steps:
       - run:
@@ -124,9 +131,11 @@ commands:
             sudo nerdctl pull "$SRC_IMAGE" --quiet
 
             echo "Converting image to SOCI v2..."
+            # The filter removes the progress frames that nerdctl image convert writes to stderr.
             sudo nerdctl image convert \
               --soci \
-              "$SRC_IMAGE" "$DST_IMAGE"
+              "$SRC_IMAGE" "$DST_IMAGE" \
+              2> >(grep -v -E 'elapsed:|\|' >&2)
 
             # pass Docker config to allow pushing (see `docker_login` command)
             echo "Pushing SOCI v2 image to ${DST_IMAGE}..."
@@ -135,10 +144,49 @@ commands:
             echo "Listing SOCI indexes..."
             sudo soci index list
 
+  convert_and_push_erofs:
+    steps:
+      - run:
+          # Layers: uncompressed EROFS images in zstd blobs (application/vnd.erofs.layer.v1+zstd).
+          # -T0 --mkfs-time: build time 0, file mtimes unchanged.
+          # --sort=none: file data in tar order, with no temporary copy of the layer.
+          name: Convert and push EROFS image
+          no_output_timeout: 60m
+          command: |
+            set -euxo pipefail
+
+            SRC_IMAGE="docker.io/${REPOSITORY}:${TAG}${TAG_SUFFIX}"
+            DST_IMAGE="${SRC_IMAGE}-erofs"
+
+            echo "Source image:    ${SRC_IMAGE}"
+            echo "EROFS image tag: ${DST_IMAGE}"
+            echo "Docker config:   ${DOCKER_CONFIG}"
+
+            echo "Pulling source image from ${SRC_IMAGE}..."
+            sudo nerdctl pull --unpack=false "$SRC_IMAGE" --quiet
+
+            # Temporary EROFS files go to /var/tmp on the disk. One layer can need more space than /tmp has.
+            CONVERT_TMPDIR="$(sudo mktemp -d -p /var/tmp erofs.XXXXXX)"
+            df -hT /tmp "$CONVERT_TMPDIR"
+
+            echo "Converting image to EROFS..."
+            # The filter removes the progress frames that nerdctl image convert writes to stderr.
+            sudo env "TMPDIR=${CONVERT_TMPDIR}" nerdctl image convert \
+              --oci \
+              --erofs zstd \
+              --erofs-mkfs-options "-T0 --mkfs-time --sort=none" \
+              "$SRC_IMAGE" "$DST_IMAGE" \
+              2> >(grep -v -E 'elapsed:|\|' >&2)
+            sudo rm -rf "$CONVERT_TMPDIR"
+
+            # pass Docker config to allow pushing (see `docker_login` command)
+            echo "Pushing EROFS image to ${DST_IMAGE}..."
+            sudo env "DOCKER_CONFIG=${DOCKER_CONFIG}" nerdctl push "$DST_IMAGE" --quiet
+
 jobs:
   build-and-push-base:
     machine:
-      image: ubuntu-2404:current
+      image: ubuntu-2604:current
     environment:
       REPOSITORY: "deepnote/python"
       TAG: "base"
@@ -165,7 +213,7 @@ jobs:
 
   build-and-push-python:
     machine:
-      image: ubuntu-2404:current
+      image: ubuntu-2604:current
     parameters:
       python-version:
         type: string
@@ -203,10 +251,11 @@ jobs:
               ./python/python
       - retag_soci_v1
       - convert_and_push_soci_v2
+      - convert_and_push_erofs
 
   build-and-push-python-datascience:
     machine:
-      image: ubuntu-2404:current
+      image: ubuntu-2604:current
     parameters:
       python-version:
         type: string
@@ -246,10 +295,11 @@ jobs:
               ./python/datascience
       - retag_soci_v1
       - convert_and_push_soci_v2
+      - convert_and_push_erofs
 
   build-and-push-python-datascience-variant:
     machine:
-      image: ubuntu-2404:current
+      image: ubuntu-2604:current
     parameters:
       python-version:
         type: string
@@ -294,10 +344,11 @@ jobs:
               ./python/datascience
       - retag_soci_v1
       - convert_and_push_soci_v2
+      - convert_and_push_erofs
 
   build-and-push-python-conda:
     machine:
-      image: ubuntu-2404:current
+      image: ubuntu-2604:current
     parameters:
       python-version:
         type: string
@@ -336,10 +387,11 @@ jobs:
               ./python/conda
       - retag_soci_v1
       - convert_and_push_soci_v2
+      - convert_and_push_erofs
 
   build-and-push-ir:
     machine:
-      image: ubuntu-2404:current
+      image: ubuntu-2604:current
     parameters:
       r-version:
         type: string
@@ -384,10 +436,11 @@ jobs:
               ./ir/ir-base
       - retag_soci_v1
       - convert_and_push_soci_v2
+      - convert_and_push_erofs
 
   build-and-push-ir-with-libs:
     machine:
-      image: ubuntu-2404:current
+      image: ubuntu-2604:current
       resource_class: large
     parameters:
       r-version:
@@ -432,10 +485,11 @@ jobs:
               ./ir/ir-with-libs
       - retag_soci_v1
       - convert_and_push_soci_v2
+      - convert_and_push_erofs
 
   build-and-push-gpu-legacy:
     machine:
-      image: ubuntu-2404:current
+      image: ubuntu-2604:current
     parameters:
       cuda-version:
         type: string
@@ -486,10 +540,11 @@ jobs:
               ./gpu
       - retag_soci_v1
       - convert_and_push_soci_v2
+      - convert_and_push_erofs
 
   build-and-push-gpu:
     machine:
-      image: ubuntu-2404:current
+      image: ubuntu-2604:current
     parameters:
       tf-version:
         type: string
@@ -531,6 +586,7 @@ jobs:
               ./gpu
       - retag_soci_v1
       - convert_and_push_soci_v2
+      - convert_and_push_erofs
 
 python-versions: &python-versions
   - "3.10"
