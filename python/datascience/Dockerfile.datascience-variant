@@ -1,0 +1,86 @@
+# syntax=docker/dockerfile:1
+
+# Builds the datascience-cpu and datascience-gpu images.
+# Each dependency group in pyproject.toml is a separate layer.
+
+ARG PYTHON_VERSION=3.12
+ARG CIRCLE_PULL_REQUEST
+ARG BASE_REPOSITORY=deepnote/python
+
+FROM ghcr.io/astral-sh/uv:0.13.12@sha256:9a080616fc96583cc7014041433121eec66b0e00d255a25b4d9ba81397716fbb AS uv
+
+FROM ${BASE_REPOSITORY}:${PYTHON_VERSION}${CIRCLE_PULL_REQUEST:+-ra-${CIRCLE_PULL_REQUEST##*/}}
+
+ARG PYTHON_VERSION
+# cpu: PyTorch from the CPU-only index. gpu: PyTorch with CUDA from PyPI.
+ARG TORCH_VARIANT=cpu
+
+# Build arguments are visible to RUN steps and are not part of the image environment.
+ARG PROJECT=/opt/datascience/pyproject.toml
+ARG PINS=/opt/datascience/requirements.txt
+ARG UV_PYTHON=/root/venv/bin/python
+ARG UV_COMPILE_BYTECODE=1
+ARG UV_LINK_MODE=copy
+
+RUN case "$TORCH_VARIANT" in cpu|gpu) ;; *) echo "TORCH_VARIANT must be cpu or gpu" >&2; exit 1 ;; esac
+
+COPY --link pyproject.toml ${PROJECT}
+
+RUN python -m venv --system-site-packages /root/venv
+
+# All groups are resolved together. Each install step below is constrained to the result,
+# so no layer changes a package installed by an earlier one.
+RUN --mount=from=uv,source=/uv,target=/usr/local/bin/uv \
+    --mount=type=cache,target=/root/.cache/uv <<'EOF'
+set -eux
+if [ "$TORCH_VARIANT" = gpu ]; then export UV_NO_SOURCES=1; fi
+uv pip compile \
+  --group "$PROJECT:core" \
+  --group "$PROJECT:nlp" \
+  --group "$PROJECT:data" \
+  --group "$PROJECT:tensorflow" \
+  --group "$PROJECT:torch" \
+  --constraints "https://tk.deepnote.com/constraints${PYTHON_VERSION}.txt" \
+  --output-file "$PINS"
+EOF
+
+RUN --mount=from=uv,source=/uv,target=/usr/local/bin/uv \
+    --mount=type=cache,target=/root/.cache/uv \
+    uv pip install --group "$PROJECT:core" --constraints "$PINS"
+
+RUN --mount=from=uv,source=/uv,target=/usr/local/bin/uv \
+    --mount=type=cache,target=/root/.cache/uv \
+    uv pip install --group "$PROJECT:nlp" --constraints "$PINS"
+
+RUN --mount=from=uv,source=/uv,target=/usr/local/bin/uv \
+    --mount=type=cache,target=/root/.cache/uv \
+    uv pip install --group "$PROJECT:data" --constraints "$PINS"
+
+RUN --mount=from=uv,source=/uv,target=/usr/local/bin/uv \
+    --mount=type=cache,target=/root/.cache/uv \
+    uv pip install --group "$PROJECT:tensorflow" --constraints "$PINS"
+
+# CUDA libraries that PyTorch depends on, in their own layer. Empty in the CPU variant.
+RUN --mount=from=uv,source=/uv,target=/usr/local/bin/uv \
+    --mount=type=cache,target=/root/.cache/uv <<'EOF'
+set -eux
+grep -E '^(nvidia-|cuda-|triton==)' "$PINS" > /tmp/cuda.txt || true
+if [ -s /tmp/cuda.txt ]; then uv pip install --no-deps --requirements /tmp/cuda.txt; fi
+rm /tmp/cuda.txt
+EOF
+
+RUN --mount=from=uv,source=/uv,target=/usr/local/bin/uv \
+    --mount=type=cache,target=/root/.cache/uv <<'EOF'
+set -eux
+if [ "$TORCH_VARIANT" = gpu ]; then export UV_NO_SOURCES=1; fi
+uv pip install --group "$PROJECT:torch" --constraints "$PINS"
+EOF
+
+# Keras uses the PyTorch backend in images without TensorFlow.
+RUN <<'EOF'
+set -eux
+if ! grep -q '^tensorflow==' "$PINS"; then
+  mkdir -p /root/.keras
+  printf '%s\n' '{"backend": "torch"}' > /root/.keras/keras.json
+fi
+EOF
