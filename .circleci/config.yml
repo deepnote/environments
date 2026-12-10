@@ -397,7 +397,6 @@ jobs:
         type: string
       python-version:
         type: string
-        default: "3.10"
     environment:
       R_VERSION: << parameters.r-version >>
       PYTHON_VERSION: << parameters.python-version >>
@@ -445,12 +444,8 @@ jobs:
     parameters:
       r-version:
         type: string
-      python-version:
-        type: string
-        default: "3.10"
     environment:
       R_VERSION: << parameters.r-version >>
-      PYTHON_VERSION: << parameters.python-version >>
       REPOSITORY: "deepnote/ir-with-libs"
     steps:
       - checkout
@@ -598,8 +593,6 @@ python-versions: &python-versions
 r-versions: &r-versions
   - "4.0.5"
   - "4.2.3"
-
-python-310-r-versions: &python310-r-versions
   - "4.4.3"
 
 workflows:
@@ -641,29 +634,14 @@ workflows:
           matrix:
             parameters:
               r-version: *r-versions
+              python-version: ["3.13"]
           requires:
-            - Python 3.10
-      - build-and-push-ir:
-          name: R << matrix.r-version >>
-          matrix:
-            parameters:
-              r-version: *python310-r-versions
-          python-version: "3.10"
-          requires:
-            - Python 3.10
+            - Python << matrix.python-version >>
       - build-and-push-ir-with-libs:
           name: R with libs << matrix.r-version >>
           matrix:
             parameters:
               r-version: *r-versions
-          requires:
-            - R << matrix.r-version >>
-      - build-and-push-ir-with-libs:
-          name: R with libs << matrix.r-version >>
-          matrix:
-            parameters:
-              r-version: *python310-r-versions
-          python-version: "3.10"
           requires:
             - R << matrix.r-version >>
 

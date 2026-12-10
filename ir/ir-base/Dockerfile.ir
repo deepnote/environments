@@ -1,5 +1,5 @@
 # Define build arguments for Python and R versions
-ARG PYTHON_VERSION=3.10
+ARG PYTHON_VERSION=3.13
 ARG CIRCLE_PULL_REQUEST
 ARG BASE_REPOSITORY=deepnote/python
 # Use the specified Python version as the base image
