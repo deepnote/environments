@@ -1,5 +1,5 @@
 # R image with preinstalled libraries
-This image is based on `deepnote/ir` and installs the following libraries:
+This image inherits Python 3.13 from the matching `deepnote/ir` tag and installs the following libraries:
 - tidyverse 
 - data.table 
 - RSQLite 

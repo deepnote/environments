@@ -5,7 +5,7 @@
 -  [`4.0.5`, `4.2.3`, `4.4.3`]
 
 ## What is Deepnote IR?
-Deepnote IR provides official Docker images that are pre-configured for use on [Deepnote](https://deepnote.com). These images include the R programming language installed in specific versions, along with the [IRkernel](https://github.com/IRkernel/IRkernel), which is an R kernel for Jupyter.
+Deepnote IR provides official Docker images that are pre-configured for use on [Deepnote](https://deepnote.com). Each tag builds on `deepnote/python:3.13` and includes the specified R version and [IRkernel](https://github.com/IRkernel/IRkernel) for Jupyter.
 
 These images are designed to facilitate seamless integration with Deepnote's platform, allowing users to leverage R for data analysis and visualization within Jupyter notebooks. If you find that the provided images do not meet all your requirements, you are encouraged to extend them by building your own custom images on top of these bases.
 
