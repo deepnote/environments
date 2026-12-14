@@ -8,7 +8,6 @@ ADD requirements-3.11.txt /requirements-3.11.txt
 ADD requirements-3.12.txt /requirements-3.12.txt
 ADD requirements-3.13.txt /requirements-3.13.txt
 ADD requirements-3.14.txt /requirements-3.14.txt
-ADD requirements-below-3.11.txt /requirements-below-3.11.txt
 
 #Determine the Python version and set the version-specifications file
 ARG PYTHON_VERSION
@@ -23,8 +22,6 @@ RUN if [ "$(printf '%s\n' "$PYTHON_VERSION" "3.14" | sort -V | head -n1)" = "3.1
   mv /requirements-3.12.txt /requirements.txt \
   ; elif [ "$(printf '%s\n' "$PYTHON_VERSION" "3.11" | sort -V | head -n1)" = "3.11" ]; then \
   mv /requirements-3.11.txt /requirements.txt \
-  ; else \
-  mv /requirements-below-3.11.txt /requirements.txt \
   ; fi
 
 RUN python -m venv --system-site-packages ~/venv

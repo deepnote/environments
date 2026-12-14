@@ -1,7 +1,7 @@
 version: "3"
 
 vars:
-  PYTHON_VERSION: "3.10"
+  PYTHON_VERSION: "3.13"
   REPOSITORY: "deepnote-local-python"
 
 tasks:
