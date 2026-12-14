@@ -584,7 +584,6 @@ jobs:
       - convert_and_push_erofs
 
 python-versions: &python-versions
-  - "3.10"
   - "3.11"
   - "3.12"
   - "3.13"

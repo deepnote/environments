@@ -2,10 +2,10 @@
 -  **Maintained by**: [Deepnote](https://deepnote.com/)
 
 # Supported Tags and Respective Dockerfile Links
--  [`3.10`, `3.11`, `3.12`, `3.13`, `3.14`](https://github.com/deepnote/environments/tree/main/python/python)
--  [`3.10-datascience`, `3.11-datascience`, `3.12-datascience`, `3.13-datascience`, `3.14-datascience`](https://github.com/deepnote/environments/blob/main/python/datascience/Dockerfile.datascience)
--  [`3.10-datascience-cpu`, `3.11-datascience-cpu`, `3.12-datascience-cpu`, `3.13-datascience-cpu`, `3.14-datascience-cpu`](https://github.com/deepnote/environments/blob/main/python/datascience/Dockerfile.datascience-variant)
--  [`3.10-datascience-gpu`, `3.11-datascience-gpu`, `3.12-datascience-gpu`, `3.13-datascience-gpu`, `3.14-datascience-gpu`](https://github.com/deepnote/environments/blob/main/python/datascience/Dockerfile.datascience-variant)
+-  [`3.11`, `3.12`, `3.13`, `3.14`](https://github.com/deepnote/environments/tree/main/python/python)
+-  [`3.11-datascience`, `3.12-datascience`, `3.13-datascience`, `3.14-datascience`](https://github.com/deepnote/environments/blob/main/python/datascience/Dockerfile.datascience)
+-  [`3.11-datascience-cpu`, `3.12-datascience-cpu`, `3.13-datascience-cpu`, `3.14-datascience-cpu`](https://github.com/deepnote/environments/blob/main/python/datascience/Dockerfile.datascience-variant)
+-  [`3.11-datascience-gpu`, `3.12-datascience-gpu`, `3.13-datascience-gpu`, `3.14-datascience-gpu`](https://github.com/deepnote/environments/blob/main/python/datascience/Dockerfile.datascience-variant)
 
 The Python 3.14 datascience images do not have TensorFlow. In these images, Keras uses the PyTorch backend.
 
@@ -20,7 +20,7 @@ Deepnote Python is a set of Docker images tailored for use in the Deepnote platf
 To create a custom Dockerfile using Deepnote's Python image, you can start with the following template:
 
 ```dockerfile
-ARG PYTHON_VERSION=3.10
+ARG PYTHON_VERSION=3.13
 FROM deepnote/python:$PYTHON_VERSION
 
 #Determine the Python version and set the version-specifications file
@@ -30,7 +30,7 @@ COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt -c https://tk.deepnote.com/constraints${PYTHON_VERSION}.txt
 ```
 
-This Dockerfile uses the `deepnote/python:3.10` image as a base and installs Python packages specified in requirements.txt. The use of constraints from `https://tk.deepnote.com/constraints<python_version>.txt` ensures compatibility and stability of package installations.
+This Dockerfile uses the `deepnote/python:3.13` image as a base and installs Python packages specified in requirements.txt. The use of constraints from `https://tk.deepnote.com/constraints<python_version>.txt` ensures compatibility and stability of package installations.
 
 # Additional Information
 These images are intended to serve as a starting point for creating reproducible and scalable data science environments in Deepnote. They include various utilities and binaries that streamline workflows, such as Jupyter support, data visualization tools, and more.
